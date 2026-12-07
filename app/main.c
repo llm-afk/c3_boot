@@ -1,9 +1,10 @@
-#include "n32h47x_48x.h"
+#include "platform.h"
 
 int main(void)
 {
-    while(1)
+    Boot_JumpToApp();
+
+    while (1)
     {
-        
     }
 }

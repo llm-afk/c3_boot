@@ -12,13 +12,13 @@ SIZE := "$(CROSS_COMPILE)size"
 
 ARCH := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
 CPPFLAGS := -DN32H473 -DHSE_VALUE=8000000U -DSYSCLK_FREQ=200000000U -DSYSCLK_SRC=SYSCLK_USE_HSE_PLL
-CPPFLAGS += -I$(CMSIS)/core -I$(DEVICE)
+CPPFLAGS += -Iplatform -I$(CMSIS)/core -I$(DEVICE)
 CFLAGS := $(ARCH) -std=gnu11 -O2 -g3 -gdwarf-4 -Wall -Wextra -ffunction-sections -fdata-sections
 LDFLAGS := $(ARCH) -T$(LINK_SCRIPT) -nostartfiles --specs=nosys.specs -Wl,--gc-sections,-Map=$(BUILD)/$(TARGET).map
 
-OBJECTS := $(BUILD)/main.o $(BUILD)/system_n32h47x_48x.o $(BUILD)/startup.o
+OBJECTS := $(BUILD)/main.o $(BUILD)/platform.o $(BUILD)/startup.o
 ELF := $(BUILD)/$(TARGET).elf
-vpath %.c app $(DEVICE)
+vpath %.c app platform $(DEVICE)
 
 .PHONY: all clean size
 all: $(ELF) $(BUILD)/$(TARGET).bin $(BUILD)/$(TARGET).hex
@@ -46,7 +46,7 @@ $(BUILD)/%.hex: $(BUILD)/%.elf
 size: $(ELF)
 	$(SIZE) "$<"
 
-DEPS := $(BUILD)/main.d $(BUILD)/system_n32h47x_48x.d
+DEPS := $(BUILD)/main.d $(BUILD)/platform.d
 PRODUCTS := $(OBJECTS) $(DEPS) $(ELF) $(BUILD)/$(TARGET).bin $(BUILD)/$(TARGET).hex $(BUILD)/$(TARGET).map
 ifeq ($(OS),Windows_NT)
 clean:
