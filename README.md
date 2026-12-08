@@ -1,3 +1,10 @@
+# 1.0.2
+
+1. 将临时跳转实现放入 `app/main.c` 的 `BOOT_JUMP_TO_APP()` 宏。Boot 上电后检查 `0x08016000` 处的 App 向量表，通过后设置 `VTOR` 和 `MSP` 并跳到 App 复位入口。检查失败时进入空循环。
+2. 移植 FlashDB 和 FAL，配置 `params` 和 `log` 分区。片内 Flash 适配提供读取、64 位编程和 8 KiB 页擦除接口。
+3. Makefile 使用统一脚本生成 `c3_boot.bin`，在固件末尾追加构建时间、Git 提交哈希、8 字节预留和 CRC32，共 39 字节。
+4. 实机验证全片擦除后合并烧录 Boot 和 App，复位后成功跳转。使用临时诊断固件验证 App 写入 `params` 后 Boot 能读回相同数据。
+
 # 1.0.1
 
 1. 在 `c3_boot.ld` 中将 Boot 的 Flash 链接范围限定为 `0x08000000` 至 `0x08007FFF`（32 KiB）。中断向量表仍位于 `0x08000000`。
