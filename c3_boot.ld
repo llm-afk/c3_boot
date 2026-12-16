@@ -23,6 +23,11 @@ SECTIONS
         KEEP(*(.isr_vector))
     } > FLASH :flash
 
+    .boot_info 0x08000220 :
+    {
+        KEEP(*(.boot_info))
+    } > FLASH :flash
+
     .text :
     {
         *(.text .text.*)

@@ -1,30 +1,28 @@
 #include "n32h47x_48x.h"
+#include "iap.h"
 
-#define BOOT_JUMP_TO_APP()                                                        \
-    do {                                                                          \
-        const uint32_t app_base = 0x08016000u;                                    \
-        const uint32_t *vectors = (const uint32_t *)app_base;                     \
-        uint32_t stack_top = vectors[0];                                          \
-        uint32_t reset_vector = vectors[1];                                       \
-                                                                                  \
-        if (stack_top > SRAM_BASE && stack_top <= 0x20030000u &&                  \
-            (stack_top & 7u) == 0u && (reset_vector & 1u) != 0u &&                \
-            reset_vector >= app_base + 8u && reset_vector < 0x08040000u) {        \
-            SCB->VTOR = app_base;                                                 \
-            __DSB();                                                              \
-            __ISB();                                                              \
-            __asm volatile ("msr msp, %0\n"                                       \
-                            "bx %1"                                               \
-                            : : "r" (stack_top), "r" (reset_vector) : "memory");  \
-            __builtin_unreachable();                                              \
-        }                                                                         \
-    } while (0)
+__attribute__((section(".boot_info"), used))
+const uint32_t boot_info[] = {C3_BOOT_MAGIC, C3_REQUEST_BASE, C3_STAGE_BASE, C3_IMAGE_MAX};
+
+volatile iap_result_t boot_result;
+
+static void start_app(void)
+{
+    const uint32_t *vectors = (const uint32_t *)C3_APP_BASE;
+    SCB->VTOR = C3_APP_BASE;
+    __DSB();
+    __ISB();
+    __asm volatile ("msr msp, %0\n"
+                    "bx %1" : : "r" (vectors[0]), "r" (vectors[1]) : "memory");
+    __builtin_unreachable();
+}
 
 int main(void)
 {
-    BOOT_JUMP_TO_APP();
+    boot_result = iap_prepare((const uint8_t *)C3_APP_BASE, (const uint8_t *)C3_STAGE_BASE,
+                              (const c3_request_t *)C3_REQUEST_BASE);
+    if (boot_result == IAP_START || boot_result == IAP_INSTALLED) start_app();
 
-    while (1)
-    {
-    }
+    // 已提交但校验失败时保持在 Boot，不执行可能中断过的 App。
+    for (;;) __WFI();
 }
