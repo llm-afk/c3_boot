@@ -16,7 +16,7 @@ SIZE := "$(CROSS_COMPILE)size"
 # Boot runs directly from reset with CP10/CP11 disabled, including library calls.
 ARCH := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 CPPFLAGS := -DN32H473 -DHSE_VALUE=8000000U -DSYSCLK_FREQ=200000000U -DSYSCLK_SRC=SYSCLK_USE_HSE_PLL
-CPPFLAGS += -I../common -Iplatform -I$(CMSIS)/core -I$(DEVICE) -I$(PERIPH)/inc
+CPPFLAGS += -Iapp -Iplatform -I$(CMSIS)/core -I$(DEVICE) -I$(PERIPH)/inc
 CFLAGS := $(ARCH) -std=gnu11 -O2 -g3 -gdwarf-4 -Wall -Wextra -ffunction-sections -fdata-sections
 LDFLAGS := $(ARCH) -T$(LINK_SCRIPT) -nostartfiles --specs=nosys.specs -Wl,--gc-sections,-Map=$(BUILD)/$(TARGET).map
 
@@ -24,7 +24,7 @@ OBJECTS := $(BUILD)/iap.o $(BUILD)/iap_port.o $(BUILD)/c3_image.o $(BUILD)/main.
 OBJECTS += $(BUILD)/flashdb_port.o $(BUILD)/n32h47x_48x_flash.o
 include third_party/flashdb/flashdb.mk
 ELF := $(BUILD)/$(TARGET).elf
-vpath %.c app platform ../common $(DEVICE)
+vpath %.c app platform $(DEVICE)
 
 .PHONY: all clean size FORCE
 all: $(ELF) $(BUILD)/$(TARGET).bin $(BUILD)/$(TARGET).hex
