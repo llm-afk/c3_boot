@@ -98,6 +98,61 @@ static void power_cut(uint32_t size, unsigned point)
     verify(size);
 }
 
+// Exercise the exact image and commit record produced by the App simulator.
+static void packaged_recovery(unsigned n)
+{
+    static uint8_t image[C3_IMAGE_MAX], old[128];
+    memcpy(image, stage, n);
+    const c3_request_t committed = *request;
+    reset(sizeof old);
+    memcpy(old, stage, sizeof old);
+    assert(!memcmp(old + sizeof old - 12, "C3APP001", 8));
+    unsigned sites = 0;
+    // Partial reception, fully staged without COMMIT, and torn request writes.
+    for (unsigned k = 0; k < 18; ++k) {
+        reset(sizeof old);
+        memcpy(app, old, sizeof old);
+        memset(stage, 0xff, C3_IMAGE_MAX);
+        memcpy(stage, image, k==0 ? 56 : k==1 ? n/2 : n);
+        memset(request, 0xff, sizeof *request);
+        if (k>=2) memcpy(request, &committed, k-2);
+        if (c3_request_valid(request)) {
+            // A missing trailing byte may already equal the erased value.
+            assert(iap_prepare(app, stage, request)==IAP_INSTALLED);
+            verify(n);
+        } else {
+            assert(iap_prepare(app, stage, request)==IAP_START && !operation);
+            assert(!memcmp(app, old, sizeof old));
+        }
+        memcpy(stage, image, n);
+        *request = committed;
+        assert(iap_prepare(app, stage, request)==IAP_INSTALLED);
+        verify(n);
+    }
+    for (unsigned point = 0; ; ++point) {
+        reset(sizeof old);
+        memcpy(app, old, sizeof old);
+        memcpy(stage, image, n);
+        *request = committed;
+        fail_at = point;
+        if (point) {
+            assert(iap_prepare(app, stage, request)==IAP_WRITE_FAILED);
+            assert(operation==point);
+            fail_at=0;
+        }
+        const iap_result_t result=iap_prepare(app, stage, request);
+        assert(result==IAP_INSTALLED || result==IAP_START);
+        if (!point) sites=operation;
+        verify(n);
+        assert(!memcmp(app,image,n));
+        *request=committed;
+        assert(iap_prepare(app, stage, request)==IAP_INSTALLED);
+        verify(n);
+        if (point==sites) break;
+    }
+    printf("PASS packaged image: 18 pre-commit cuts, complete commit, %u Boot cut sites and replay\n",sites);
+}
+
 int main(int argc, char **argv)
 {
     assert(c3_crc32("123456789", 9) == 0xcbf43926u);
@@ -183,8 +238,12 @@ int main(int argc, char **argv)
             *request = c3_request_make(n, crc);
         }
         assert(c3_image_valid(stage, request));
-        assert(iap_prepare(app, stage, request)==IAP_INSTALLED);
-        verify(n);
+        if (getenv("C3_POWER_SWEEP")) packaged_recovery((unsigned)n);
+        else {
+            assert(iap_prepare(app, stage, request)==IAP_INSTALLED);
+            verify(n);
+        }
+
         printf("PASS packaged App %u bytes, CRC 0x%08x\n", (unsigned)n, (unsigned)crc);
     }
 }

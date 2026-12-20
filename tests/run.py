@@ -10,4 +10,4 @@ with tempfile.TemporaryDirectory() as work:
     subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2",
                     "-Iapp", "tests/iap_test.c", "app/iap.c",
                     "app/c3_image.c", "-o", test], cwd=root, check=True)
-    subprocess.run([test, *sys.argv[1:]], check=True, timeout=45)
+    subprocess.run([test, *sys.argv[1:]], check=True, timeout=240)
